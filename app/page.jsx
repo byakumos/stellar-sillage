@@ -259,27 +259,22 @@ export default function App() {
         "[REASON3]この香水をまとったあなたに起きる変化（詩的かつ具体的に1文）\n[PLANET3]対応惑星\n" +
         "[RITUAL]この人にとって最良の香りのまとい方・場面（平易な言葉で1文)";
 
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
+      // サーバーサイドAPIルート経由でAnthropicを呼ぶ（APIキーを安全に管理）
+      const res = await fetch("/api/oracle", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-6",
-          max_tokens: 1000,
-          messages: [{ role: "user", content: prompt }]
-        })
+        body: JSON.stringify({ prompt })
       });
 
-      const raw = await res.text();
-      setRawDebug(raw);
-      if (!res.ok) throw new Error("HTTP " + res.status + ": " + raw.slice(0,200));
+      if (!res.ok) {
+        const e = await res.json().catch(()=>({}));
+        throw new Error("APIエラー: " + JSON.stringify(e).slice(0,200));
+      }
 
-      let data;
-      try { data = JSON.parse(raw); }
-      catch(e) { throw new Error("JSON解析失敗: " + raw.slice(0,200)); }
+      const data = await res.json();
+      if (!data.text) throw new Error("空のレスポンス");
 
-      const txt = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n");
-      if (!txt) throw new Error("空レスポンス: " + JSON.stringify(data).slice(0,200));
-
+      const txt = data.text;
       const r = parseReading(txt);
       if (!r.archetype) throw new Error("タグ未検出:\n" + txt.slice(0,300));
 
