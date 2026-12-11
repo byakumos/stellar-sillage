@@ -631,6 +631,7 @@ export default function App() {
 
             <div>
               <div style={{fontSize:9,letterSpacing:3,color:"#5a9aaa",marginBottom:12}}>✦ STELLAR RECOMMENDATIONS — 星が導く3本の香水</div>
+              <p style={{color:"#8ab0bc",fontSize:12,margin:"0 0 14px",lineHeight:1.8}}><strong style={{color:"#a8c8d2"}}>【PR】</strong>以下の購入ボタンはアフィリエイトリンクです。ご購入いただくと、運営者に紹介料が入ります。</p>
               <div style={{display:"flex",flexDirection:"column",gap:14}}>
                 {reading.perfumes.map((p,i)=>(
                   <PerfumeCard key={i} rank={i} brand={p.brand} name={p.name} price={p.price}
@@ -638,10 +639,6 @@ export default function App() {
                     trait={[reading.trait1,reading.trait2,reading.trait3][i]}/>
                 ))}
               </div>
-            </div>
-
-            <div style={{background:"rgba(90,154,170,0.03)",border:"1px solid rgba(90,154,170,0.1)",borderRadius:10,padding:"10px 14px"}}>
-              <p style={{color:"#3a5870",fontSize:11,margin:0,lineHeight:1.8}}>※ 購入リンクはアフィリエイトリンクです。ご購入いただくとサイト運営の支援になります。</p>
             </div>
 
             <div style={{background:"linear-gradient(135deg,rgba(100,70,140,0.1),rgba(80,140,150,0.07))",
