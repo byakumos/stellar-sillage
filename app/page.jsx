@@ -145,7 +145,8 @@ function getAscSign(y, m, d, hhmm, lat, lon) {
 const YEARS  = ["年を選択",...Array.from({length:80},(_,i)=>`${2005-i}`)];
 const MONTHS = ["月を選択","1","2","3","4","5","6","7","8","9","10","11","12"];
 const getDays = (y,m) => {
-  const cnt = (y&&m) ? new Date(parseInt(y),parseInt(m),0).getDate() : 31;
+  const yy = parseInt(y), mm = parseInt(m);
+  const cnt = (yy&&mm) ? new Date(yy,mm,0).getDate() : 31;
   return ["日を選択",...Array.from({length:cnt},(_,i)=>`${i+1}`)];
 };
 const SIGNS = ["不明","牡羊座","牡牛座","双子座","蟹座","獅子座","乙女座","天秤座","蠍座","射手座","山羊座","水瓶座","魚座"];
