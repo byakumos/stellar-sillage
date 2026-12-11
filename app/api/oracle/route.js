@@ -17,6 +17,9 @@ export async function POST(request) {
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
         max_tokens: 3000,
+        model: 'claude-sonnet-4-6',
+max_tokens: 3000,
+temperature: 0.3,
         messages: [{ role: 'user', content: prompt }],
       }),
     });
