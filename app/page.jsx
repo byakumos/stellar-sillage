@@ -495,7 +495,7 @@ export default function App() {
             </Card>
 
             <Card>
-              <L>その他の情報（任意）</L>
+              <L>出生時刻・出生地（わかる方だけ・任意）</L>
               <div style={{display:"flex",flexDirection:"column",gap:10,marginTop:10}}>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
                   <div>
