@@ -16,7 +16,7 @@ export async function POST(request) {
       },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
-        max_tokens: 1000,
+        max_tokens: 3000,
         messages: [{ role: 'user', content: prompt }],
       }),
     });
@@ -26,7 +26,9 @@ export async function POST(request) {
       return NextResponse.json({ error: data }, { status: res.status });
     }
 
-    const text = (data.content || [])
+        if (data.stop_reason === 'max_tokens') {
+      return NextResponse.json({ error: 'response truncated (max_tokens)' }, { status: 502 });
+    }const text = (data.content || [])
       .filter(b => b.type === 'text')
       .map(b => b.text)
       .join('\n');
