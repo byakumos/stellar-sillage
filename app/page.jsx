@@ -154,11 +154,11 @@ function PerfumeCard({rank,brand,name,price,notes,link,reason,planet,trait}) {
           </div>
         )}
         <div style={{display:"flex",gap:8}}>
-          <a href={rakutenUrl(q)} target="_blank" rel="noopener noreferrer"
+          <a href={rakutenUrl(q)} target="_blank" rel="noopener noreferrer" onClick={()=>window.gtag&&window.gtag("event","affiliate_click",{shop:"rakuten",perfume:name})}
             style={{flex:1,display:"block",textAlign:"center",padding:"11px 6px",textDecoration:"none",
               background:"rgba(220,80,60,0.18)",border:"1px solid rgba(220,80,80,0.3)",borderRadius:9,
               color:"#e8a8a0",fontSize:12,letterSpacing:1,fontFamily:"serif"}}>🛒 楽天で購入</a>
-          <a href={amazonUrl(q)} target="_blank" rel="noopener noreferrer"
+          <a href={amazonUrl(q)} target="_blank" rel="noopener noreferrer" onClick={()=>window.gtag&&window.gtag("event","affiliate_click",{shop:"amazon",perfume:name})}
             style={{flex:1,display:"block",textAlign:"center",padding:"11px 6px",textDecoration:"none",
               background:"rgba(200,160,40,0.15)",border:"1px solid rgba(200,160,60,0.28)",borderRadius:9,
               color:"#d4bc78",fontSize:12,letterSpacing:1,fontFamily:"serif"}}>📦 Amazonで購入</a>
@@ -233,6 +233,7 @@ export default function App() {
 
   const generate = async () => {
     setStep("loading"); setError(""); setRawDebug("");
+        window.gtag && window.gtag("event", "diagnosis_start");
     try {
       const prompt =
         "占星術師・調香師として香水占いを行い、以下のタグ形式のみで日本語回答せよ。前置き不要。\n" +
@@ -281,6 +282,7 @@ export default function App() {
       if (incomplete) throw new Error("鑑定結果が不完全でした。もう一度お試しください。");
       setReading(r);
       setStep("result");
+            window.gtag && window.gtag("event", "diagnosis_complete");
     } catch(e) {
       setError(e.message);
       setStep("form");
