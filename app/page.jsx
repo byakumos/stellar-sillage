@@ -277,7 +277,8 @@ export default function App() {
       const txt = data.text;
       const r = parseReading(txt);
       if (!r.archetype) throw new Error("タグ未検出:\n" + txt.slice(0,300));
-
+      const incomplete = r.perfumes.some(p => !p.brand || !p.name || !p.link || !p.reason);
+      if (incomplete) throw new Error("鑑定結果が不完全でした。もう一度お試しください。");
       setReading(r);
       setStep("result");
     } catch(e) {
