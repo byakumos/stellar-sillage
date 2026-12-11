@@ -21,6 +21,127 @@ function getSunSign(y, m, d) {
   return {sign:"魚座",sym:"♓",en:"Pisces"};
 }
 
+// ── 月星座の計算（月の黄経を求める簡易計算。誤差は約0.01度で、星座の判定には十分） ──
+const MOON_TERMS = [
+  // [D, M, M', F, 係数(1e-6度)]
+  [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],
+  [0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+  [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],
+  [0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],
+  [4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
+  [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],
+  [2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],
+  [2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],
+  [0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],
+  [2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],
+];
+function moonLongitude(jd) {
+  const rad = Math.PI/180;
+  const T = (jd - 2451545.0) / 36525;
+  const norm = (x) => ((x % 360) + 360) % 360;
+  const Lp = norm(218.3164477 + 481267.88123421*T - 0.0015786*T*T + T*T*T/538841 - T*T*T*T/65194000);
+  const D  = norm(297.8501921 + 445267.1114034*T - 0.0018819*T*T + T*T*T/545868 - T*T*T*T/113065000);
+  const M  = norm(357.5291092 + 35999.0502909*T - 0.0001536*T*T + T*T*T/24490000);
+  const Mp = norm(134.9633964 + 477198.8675055*T + 0.0087414*T*T + T*T*T/69699 - T*T*T*T/14712000);
+  const F  = norm(93.2720950 + 483202.0175233*T - 0.0036539*T*T - T*T*T/3526000 + T*T*T*T/863310000);
+  const A1 = norm(119.75 + 131.849*T);
+  const A2 = norm(53.09 + 479264.290*T);
+  const E  = 1 - 0.002516*T - 0.0000074*T*T;
+  let sum = 0;
+  for (const [d,m,mp,f,c] of MOON_TERMS) {
+    const e = Math.abs(m)===1 ? E : Math.abs(m)===2 ? E*E : 1;
+    sum += c * e * Math.sin((d*D + m*M + mp*Mp + f*F) * rad);
+  }
+  sum += 3958*Math.sin(A1*rad) + 1962*Math.sin((Lp-F)*rad) + 318*Math.sin(A2*rad);
+  return norm(Lp + sum/1e6);
+}
+// 生年月日（と出生時刻）から月星座を返す。出生時刻が未入力なら日本時間の正午で計算する
+function getMoonSign(y, m, d, hhmm) {
+  if (!y || !m || !d) return null;
+  let h = 12, mn = 0;
+  if (hhmm && /^\d{1,2}:\d{2}/.test(hhmm)) {
+    const p = hhmm.split(":");
+    h = parseInt(p[0]); mn = parseInt(p[1]);
+  }
+  const utcMs = Date.UTC(y, m-1, d, h-9, mn); // 日本時間(UTC+9)を世界時へ
+  const jd = utcMs/86400000 + 2440587.5;
+  const idx = Math.floor(moonLongitude(jd) / 30);
+  const list = [
+    ["牡羊座","♈","Aries"],["牡牛座","♉","Taurus"],["双子座","♊","Gemini"],["蟹座","♋","Cancer"],
+    ["獅子座","♌","Leo"],["乙女座","♍","Virgo"],["天秤座","♎","Libra"],["蠍座","♏","Scorpio"],
+    ["射手座","♐","Sagittarius"],["山羊座","♑","Capricorn"],["水瓶座","♒","Aquarius"],["魚座","♓","Pisces"],
+  ];
+  const [sign,sym,en] = list[idx];
+  return {sign,sym,en};
+}
+
+const PREFS = [
+  ["北海道",43.06,141.35],
+  ["青森県",40.82,140.74],
+  ["岩手県",39.7,141.15],
+  ["宮城県",38.27,140.87],
+  ["秋田県",39.72,140.1],
+  ["山形県",38.24,140.36],
+  ["福島県",37.75,140.47],
+  ["茨城県",36.34,140.45],
+  ["栃木県",36.57,139.88],
+  ["群馬県",36.39,139.06],
+  ["埼玉県",35.86,139.65],
+  ["千葉県",35.61,140.12],
+  ["東京都",35.69,139.69],
+  ["神奈川県",35.45,139.64],
+  ["新潟県",37.9,139.02],
+  ["富山県",36.7,137.21],
+  ["石川県",36.59,136.63],
+  ["福井県",36.07,136.22],
+  ["山梨県",35.66,138.57],
+  ["長野県",36.65,138.18],
+  ["岐阜県",35.39,136.72],
+  ["静岡県",34.98,138.38],
+  ["愛知県",35.18,136.91],
+  ["三重県",34.73,136.51],
+  ["滋賀県",35.0,135.87],
+  ["京都府",35.02,135.76],
+  ["大阪府",34.69,135.52],
+  ["兵庫県",34.69,135.18],
+  ["奈良県",34.69,135.83],
+  ["和歌山県",34.23,135.17],
+  ["鳥取県",35.5,134.24],
+  ["島根県",35.47,133.05],
+  ["岡山県",34.66,133.93],
+  ["広島県",34.4,132.46],
+  ["山口県",34.19,131.47],
+  ["徳島県",34.07,134.56],
+  ["香川県",34.34,134.04],
+  ["愛媛県",33.84,132.77],
+  ["高知県",33.56,133.53],
+  ["福岡県",33.61,130.42],
+  ["佐賀県",33.25,130.3],
+  ["長崎県",32.74,129.87],
+  ["熊本県",32.79,130.74],
+  ["大分県",33.24,131.61],
+  ["宮崎県",31.91,131.42],
+  ["鹿児島県",31.56,130.56],
+  ["沖縄県",26.21,127.68]
+];
+// 生年月日・出生時刻（日本時間）・出生地の緯度経度から、アセンダント（上昇点）の星座を求める
+function getAscSign(y, m, d, hhmm, lat, lon) {
+  if (!y || !m || !d || !hhmm || !/^\d{1,2}:\d{2}/.test(hhmm) || lat==null) return null;
+  const rad = Math.PI/180;
+  const p = hhmm.split(":");
+  const utcMs = Date.UTC(y, m-1, d, parseInt(p[0])-9, parseInt(p[1]));
+  const jd = utcMs/86400000 + 2440587.5;
+  const T = (jd - 2451545.0)/36525;
+  const gmst = 280.46061837 + 360.98564736629*(jd-2451545.0) + 0.000387933*T*T - T*T*T/38710000;
+  const ramc = (((gmst + lon) % 360) + 360) % 360;
+  const eps = 23.4392911 - 0.0130042*T;
+  const asc = Math.atan2(Math.cos(ramc*rad), -(Math.sin(ramc*rad)*Math.cos(eps*rad) + Math.tan(lat*rad)*Math.sin(eps*rad))) / rad;
+  const idx = Math.floor((((asc % 360) + 360) % 360) / 30);
+  const names = ["牡羊座","牡牛座","双子座","蟹座","獅子座","乙女座","天秤座","蠍座","射手座","山羊座","水瓶座","魚座"];
+  const syms = ["♈","♉","♊","♋","♌","♍","♎","♏","♐","♑","♒","♓"];
+  return {sign:names[idx], sym:syms[idx]};
+}
+
 const YEARS  = ["年を選択",...Array.from({length:80},(_,i)=>`${2005-i}`)];
 const MONTHS = ["月を選択","1","2","3","4","5","6","7","8","9","10","11","12"];
 const getDays = (y,m) => {
@@ -201,9 +322,7 @@ export default function App() {
   const [bm,        setBm]        = useState("月を選択");
   const [bd,        setBd]        = useState("日を選択");
   const [btime,     setBtime]     = useState("");
-  const [bplace,    setBplace]    = useState("");
-  const [moon,      setMoon]      = useState("不明");
-  const [asc,       setAsc]       = useState("不明");
+  const [bpref,     setBpref]     = useState("不明");
   const [reading,   setReading]   = useState(null);
   const [error,     setError]     = useState("");
   const [rawDebug,  setRawDebug]  = useState("");
@@ -230,20 +349,25 @@ export default function App() {
   const di = bd!=="日を選択"  ? parseInt(bd) : null;
   const sun = getSunSign(yi,mi,di);
   const ok  = yi&&mi&&di;
+  const moonInfo = ok ? getMoonSign(yi,mi,di,btime) : null;
+  const moon = moonInfo ? moonInfo.sign : "不明";
+  const prefRow = PREFS.find(p=>p[0]===bpref);
+  const ascInfo = ok && prefRow ? getAscSign(yi,mi,di,btime,prefRow[1],prefRow[2]) : null;
+  const asc = ascInfo ? ascInfo.sign : "不明";
 
   const generate = async () => {
     setStep("loading"); setError(""); setRawDebug("");
         window.gtag && window.gtag("event", "diagnosis_start");
     try {
       const prompt =
-        "占星術師・調香師として香水占いを行い、以下のタグ形式のみで日本語回答せよ。前置き不要。\n" +
-        "太陽:" + (sun?sun.sign:"不明") + " 月:" + moon + " ASC:" + asc + " 生年月日:" + yi + "/" + mi + "/" + di + (bplace?" 出生地:"+bplace:"") + "\n" +
+        "占星術師・調香師として香水占いを行い、以下のタグ形式のみで日本語回答せよ。前置き不要。月やASCが「不明」の場合は、それらには触れないこと。\n" +
+        "太陽:" + (sun?sun.sign:"不明") + " 月:" + moon + " ASC:" + asc + " 生年月日:" + yi + "/" + mi + "/" + di + (bpref!=="不明"?" 出生地:"+bpref:"") + "\n" +
         "[ARCHETYPE]この人の本質を表す詩的なタイトル（8文字以内）\n" +
         "[STORY]この人の魅力と香りの世界を結ぶ導入文（誰にでもわかる言葉で2文）\n" +
         "[PERSONA]あなたはどんな人か（3文。性格・感性・人との関わり方を平易な言葉で。あなたは〜という語りかけ口調）\n" +
         "[SUN_READ]太陽星座から読む外側の個性（〜座の太陽を持つあなたはで始め、強みや魅力を平易な言葉で1文）\n" +
-        "[MOON_READ]月星座から読む内面と感情（月が〜座にあるあなたはで始め、心の動きを平易な言葉で1文）\n" +
-        "[ASC_READ]アセンダントから読む他者への印象（〜座のアセンダントを持つあなたはで始め、周囲からの印象を平易な言葉で1文）\n" +
+        (moon!=="不明" ? "[MOON_READ]月星座から読む内面と感情（月が〜座にあるあなたはで始め、心の動きを平易な言葉で1文）\n" : "") +
+        (asc!=="不明" ? "[ASC_READ]アセンダントから読む他者への印象（〜座のアセンダントを持つあなたはで始め、周囲からの印象を平易な言葉で1文）\n" : "") +
         "[SCENT_KEY]この人の星が導く香りの方向性（例：温かく深みのある甘さ×知的な清涼感、15文字以内）\n" +
         "[TRAIT1]あなたを表すキーワード1（例：情熱的な行動力、10文字以内）\n" +
         "[TRAIT2]あなたを表すキーワード2（例：繊細な感受性、10文字以内）\n" +
@@ -318,7 +442,7 @@ export default function App() {
                 実在する香水を購入リンク付きでご提案します。
               </p>
               <div style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap"}}>
-                {["☀ 太陽星座（自動）","🌙 月星座","⬆ ASC","🛒 楽天・Amazon連携"].map(s=>(
+                {["☀ 太陽星座（自動）","🌙 月星座（自動）","⬆ アセンダント（時刻と場所から自動）","🛒 楽天・Amazon連携"].map(s=>(
                   <span key={s} style={{fontSize:11,color:"#5a9aaa",padding:"5px 12px",
                     border:"1px solid rgba(90,154,170,0.3)",borderRadius:20}}>{s}</span>
                 ))}
@@ -332,7 +456,7 @@ export default function App() {
         {step==="form"&&(
           <div style={{display:"flex",flexDirection:"column",gap:14,animation:"up .5s ease"}}>
             <Card>
-              <L>✦ あなたの星 — 生年月日を選ぶと太陽星座が自動表示</L>
+              <L>✦ あなたの星 — 生年月日を選ぶと太陽星座・月星座が自動表示</L>
               <div style={{display:"flex",gap:10,marginTop:12}}>
                 <ZBadge label="☀ 太陽星座" sym={sun?.sym} name={sun?.sign} sub={sun?.en} dim={!sun}/>
                 <ZBadge label="🌙 月星座" sym="🌙" name={moon!=="不明"?moon:null} dim={moon==="不明"}/>
@@ -364,7 +488,8 @@ export default function App() {
               </div>
               {sun&&(
                 <div style={{marginTop:10,padding:"8px 12px",background:"rgba(90,154,170,0.08)",borderRadius:8,fontSize:13,color:"#8ac8d0"}}>
-                  {sun.sym} 太陽星座：<strong style={{color:"#c8e0e4"}}>{sun.sign}</strong>（{sun.en}）
+                  {sun.sym} 太陽星座（ふだん「〇〇座」と言う星座）：<strong style={{color:"#c8e0e4"}}>{sun.sign}</strong>（{sun.en}）
+                  {moonInfo&&<div style={{marginTop:4}}>🌙 月星座（心の内側の星座）：<strong style={{color:"#c8e0e4"}}>{moonInfo.sign}</strong>（生年月日から自動計算{btime?"":"・出生時刻が未入力のため正午で計算"}）</div>}
                 </div>
               )}
             </Card>
@@ -378,30 +503,14 @@ export default function App() {
                     <input type="time" value={btime} onChange={e=>setBtime(e.target.value)} style={IS}/>
                   </div>
                   <div>
-                    <div style={{fontSize:10,color:"#5a8898",marginBottom:5}}>出生地</div>
-                    <input value={bplace} onChange={e=>setBplace(e.target.value)} placeholder="例：東京都、大阪府" style={IS}/>
+                    <div style={{fontSize:10,color:"#5a8898",marginBottom:5}}>出生地（都道府県まで）</div>
+                    <select value={bpref} onChange={e=>setBpref(e.target.value)} style={IS}>
+                      {["不明",...PREFS.map(p=>p[0]),"海外"].map(n=><option key={n} value={n}>{n}</option>)}
+                    </select>
                   </div>
                 </div>
+                <p style={{fontSize:11,color:"#3a5a68",margin:"0",lineHeight:1.8}}>※ 月星座は生年月日から自動で計算します（出生時刻を入れると、月星座が切り替わる日でもより正確になります）。アセンダントは「出生時刻」と「出生地」の両方を入れると自動で計算されます。どちらかがわからなくても大丈夫です。その場合は太陽星座と月星座で診断します。出生時刻は母子手帳に書かれていることが多いです。</p>
               </div>
-            </Card>
-
-            <Card>
-              <L>月星座・アセンダント（任意 — 選ぶと精度UP）</L>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:10}}>
-                <div>
-                  <div style={{fontSize:10,color:"#5a8898",marginBottom:5}}>🌙 月星座</div>
-                  <select value={moon} onChange={e=>setMoon(e.target.value)} style={IS}>
-                    {SIGNS.map(s=><option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <div style={{fontSize:10,color:"#5a8898",marginBottom:5}}>⬆ アセンダント</div>
-                  <select value={asc} onChange={e=>setAsc(e.target.value)} style={IS}>
-                    {SIGNS.map(s=><option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-              </div>
-              <p style={{fontSize:11,color:"#3a5a68",margin:"10px 0 0",lineHeight:1.8}}>※ 不明の場合は「不明」のままで鑑定できます。</p>
             </Card>
 
             {error&&(
