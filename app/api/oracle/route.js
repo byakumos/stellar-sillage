@@ -19,7 +19,7 @@ export async function POST(request) {
         max_tokens: 3000,
         model: 'claude-sonnet-4-6',
 max_tokens: 3000,
-temperature: 0.3,
+temperature: 0,
         messages: [{ role: 'user', content: prompt }],
       }),
     });
