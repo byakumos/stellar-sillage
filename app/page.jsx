@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 
 const RAKUTEN_ID = "52c7e217.89994b2b.52c7e218.9d2cc961";
 const AMAZON_TAG = "msmt0d-22";
@@ -450,6 +451,12 @@ export default function App() {
               </div>
             </Card>
             <button onClick={()=>setStep("form")} style={BM}>鑑定を始める</button>
+            <Link href="/card" onClick={()=>window.gtag&&window.gtag("event","card_entry")}
+              style={{display:"inline-block",marginTop:18,padding:"10px 20px",color:"#c9b896",fontSize:13,
+                letterSpacing:2,textDecoration:"none",borderBottom:"1px solid rgba(201,184,150,0.35)",
+                WebkitTapHighlightColor:"transparent"}}>
+              今日の香りカードを引く
+            </Link>
           </div>
         )}
 
